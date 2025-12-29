@@ -1,7 +1,8 @@
 import posixpath
 import datetime
 
-from django.core.files.storage import get_storage_class
+from django.conf import settings
+from django.utils.module_loading import import_string
 from django.db.models.fields.files import FileDescriptor, FieldFile
 from django.db.models import Field
 from django.utils.encoding import force_str
@@ -16,7 +17,13 @@ class AjaxImageField(Field):
     def __init__(self, *args, **kwargs):
         self.upload_to = kwargs.pop('upload_to', '')
         storage = kwargs.pop('storage_path', None)
-        self.storage = get_storage_class(storage)()
+        
+        # Исправление для Django 5.x: замена get_storage_class на import_string
+        if storage:
+            storage_class = import_string(storage)
+        else:
+            storage_class = import_string(getattr(settings, 'DEFAULT_FILE_STORAGE', 'django.core.files.storage.FileSystemStorage'))
+        self.storage = storage_class()
         max_width = kwargs.pop('max_width', 0)
         max_height = kwargs.pop('max_height', 0)
         crop = kwargs.pop('crop', 0)

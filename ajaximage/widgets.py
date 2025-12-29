@@ -1,9 +1,10 @@
 import os
 
+from django.conf import settings
 from django.forms import widgets
 from django.utils.safestring import mark_safe
 from django.urls import reverse
-from django.core.files.storage import get_storage_class
+from django.utils.module_loading import import_string
 
 
 class AjaxImageWidget(widgets.TextInput):
@@ -52,7 +53,14 @@ class AjaxImageWidget(widgets.TextInput):
         }
         upload_url = reverse('ajaximage', kwargs=kwargs)
         file_path = str(value) if value else ''
-        storage = get_storage_class(self.storage_path)()
+        
+        # Исправление для Django 5.x: замена get_storage_class на import_string
+        if self.storage_path:
+            storage_class = import_string(self.storage_path)
+        else:
+            storage_class = import_string(getattr(settings, 'DEFAULT_FILE_STORAGE', 'django.core.files.storage.FileSystemStorage'))
+        storage = storage_class()
+        
         file_url = storage.url(file_path) if value else ''
         file_name = os.path.basename(file_url)
         output = self.html.format(

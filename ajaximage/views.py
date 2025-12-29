@@ -3,7 +3,7 @@ import json
 
 from django.conf import settings
 from django.contrib.auth.decorators import user_passes_test
-from django.core.files.storage import get_storage_class
+from django.utils.module_loading import import_string
 from django.http import HttpResponse
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
@@ -47,7 +47,12 @@ def ajaximage(
         file_name, extension = os.path.splitext(file_.name)
         safe_name = '{0}{1}'.format(FILENAME_NORMALIZER(file_name), extension)
 
-        storage_obj = get_storage_class(storage)()
+        # Исправление для Django 5.x: замена get_storage_class на import_string
+        if storage:
+            storage_class = import_string(storage)
+        else:
+            storage_class = import_string(getattr(settings, 'DEFAULT_FILE_STORAGE', 'django.core.files.storage.FileSystemStorage'))
+        storage_obj = storage_class()
 
         name = os.path.join(upload_to or UPLOAD_PATH, safe_name)
         path = storage_obj.save(name, file_)
